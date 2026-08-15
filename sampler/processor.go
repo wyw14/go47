@@ -1,0 +1,17 @@
+package sampler
+
+import (
+	"context"
+	"example.com/go47/sample"
+)
+
+func Process(ctx context.Context, values []sample.LogEvent, deliver func(sample.LogEvent) error) error {
+	seen := make(map[string]struct{}, len(values))
+	for _, value := range values {
+		select { case <-ctx.Done(): return ctx.Err(); default: }
+		seen[value.ID] = struct{}{}
+		if err := sample.Validate(value); err != nil { return err }
+		if err := deliver(value.Clone()); err != nil { return err }
+	}
+	return nil
+}
